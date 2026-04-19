@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Worker</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 600px;
+      margin: 60px auto;
+      padding: 0 20px;
+      color: #1a1a1a;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    .subtitle { color: #666; margin-bottom: 32px; font-size: 0.9rem; }
+
+    /* ------------------------------------------------------------------ */
+    /* Mode selection overlay                                               */
+    /* ------------------------------------------------------------------ */
+
+    #mode-selection {
+      background: #f8f8f8;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 28px 24px;
+      margin-bottom: 32px;
+    }
+    #mode-selection h2 {
+      font-size: 1.1rem;
+      margin: 0 0 8px;
+    }
+    #mode-selection p {
+      font-size: 0.88rem;
+      color: #555;
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+    .mode-buttons {
+      display: flex;
+      gap: 12px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mode-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+    .mode-btn .mode-name { font-size: 1rem; display: block; margin-bottom: 4px; }
+    .mode-btn .mode-desc {
+      font-weight: 400;
+      font-size: 0.78rem;
+      color: #666;
+      line-height: 1.4;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Worker content (hidden until mode chosen)                           */
+    /* ------------------------------------------------------------------ */
+
+    #worker-content { display: none; }
+
+    #mode-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      border-radius: 4px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      letter-spacing: 0.02em;
+    }
+    #mode-badge.confirm { background: #fef9c3; color: #854d0e; }
+
+    /* ------------------------------------------------------------------ */
+    /* Status / stats                                                       */
+    /* ------------------------------------------------------------------ */
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ccc;
+      flex-shrink: 0;
+    }
+    .dot.connected { background: #22c55e; }
+    .dot.working   { background: #3b82f6; animation: pulse 1.5s infinite; }
+    .dot.error     { background: #ef4444; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    .stat { margin-bottom: 8px; font-size: 0.9rem; color: #444; }
+    .stat span { font-weight: 600; color: #1a1a1a; }
+
+    /* ------------------------------------------------------------------ */
+    /* Confirm-mode query prompt                                            */
+    /* ------------------------------------------------------------------ */
+
+    #query-prompt {
+      display: none;
+      margin-top: 24px;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      background: #fffbeb;
+      padding: 20px 20px 16px;
+    }
+    #query-prompt h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      color: #92400e;
+    }
+    #query-prompt .prompt-desc {
+      font-size: 0.82rem;
+      color: #78350f;
+      margin: 0 0 14px;
+      line-height: 1.5;
+    }
+    #query-prompt pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      font-family: 'Menlo', 'Consolas', monospace;
+      overflow-x: auto;
+      margin: 0 0 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .prompt-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-execute {
+      padding: 9px 22px;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-execute:hover { background: #15803d; }
+    .btn-decline {
+      padding: 9px 22px;
+      background: #fff;
+      color: #b91c1c;
+      border: 1.5px solid #fca5a5;
+      border-radius: 5px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-decline:hover { background: #fef2f2; }
+
+    /* ------------------------------------------------------------------ */
+    /* Last executed query display                                          */
+    /* ------------------------------------------------------------------ */
+
+    #last-query {
+      display: none;
+      margin-top: 20px;
+    }
+    #last-query .last-query-label {
+      font-size: 0.88rem;
+      color: #444;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    #last-query pre {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      font-family: 'Menlo', 'Consolas', monospace;
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-weight: 700;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Log                                                                  */
+    /* ------------------------------------------------------------------ */
+
+    #log {
+      margin-top: 32px;
+      font-size: 0.8rem;
+      font-family: monospace;
+      color: #555;
+      max-height: 300px;
+      overflow-y: auto;
+      border-top: 1px solid #eee;
+      padding-top: 12px;
+    }
+    .log-entry { margin-bottom: 4px; }
+    .log-entry.error { color: #ef4444; }
+
+    /* About section */
+    .about-details {
+      margin-top: 48px;
+      border-top: 1px solid #eee;
+      padding-top: 20px;
+    }
+    .about-details summary {
+      font-size: 0.85rem;
+      color: #888;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+    .about-details summary::-webkit-details-marker { display: none; }
+    .about-details summary::before { content: "+ "; }
+    .about-details[open] summary::before { content: "- "; }
+    .about-details .about-body {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: #555;
+      line-height: 1.6;
+    }
+    .about-details .about-body p { margin: 0 0 10px; }
+    .about-details .about-body a { color: #3b82f6; }
+  </style>
+</head>
+<body>
+  <h1>Volunteer Worker</h1>
+  <p class="subtitle">
+    This tab contributes compute to a distributed query session.
+    Keep it open while you want to volunteer resources.
+  </p>
+
+  <!-- ------------------------------------------------------------------ -->
+  <!-- Mode selection — shown first, hidden after choice                   -->
+  <!-- ------------------------------------------------------------------ -->
+  <div id="mode-selection">
+    <h2>Choose processing mode</h2>
+    <p>
+      Select how you want to handle incoming query chunks before this worker
+      connects to the coordinator.
+    </p>
+    <div class="mode-buttons">
+      <button class="mode-btn" id="btn-auto">
+        <span class="mode-name">Auto</span>
+        <span class="mode-desc">Process every chunk immediately as it arrives — no prompts.</span>
+      </button>
+      <button class="mode-btn" id="btn-confirm">
+        <span class="mode-name">Confirm</span>
+        <span class="mode-desc">Review the SQL for each new run before allowing execution.</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------------ -->
+  <!-- Worker UI — revealed once a mode is chosen                          -->
+  <!-- ------------------------------------------------------------------ -->
+  <div id="worker-content">
+    <div id="mode-badge">Mode: Auto</div>
+
+    <div class="stat">Session: <span id="session-id-display">—</span></div>
+    <div class="stat">Run: <span id="run-number-display">—</span></div>
+
+    <div class="status-row">
+      <div class="dot" id="dot"></div>
+      <div id="status-text">Initializing DuckDB…</div>
+    </div>
+
+    <div class="stat">Chunks completed: <span id="completed">0</span></div>
+    <div class="stat">Current chunk: <span id="current-chunk">—</span></div>
+
+    <!-- Confirm-mode query prompt (inline, not a dialog) -->
+    <div id="query-prompt">
+      <h3>New run — review before executing</h3>
+      <p class="prompt-desc">
+        The coordinator wants to run the SQL below locally in your browser
+        against a remote dataset. Review it, then choose Execute or Decline.
+        Declining skips all chunks for this run; you will be prompted again
+        for the next run.
+      </p>
+      <pre id="query-sql"></pre>
+      <div class="prompt-buttons">
+        <button class="btn-execute" id="btn-execute">Execute</button>
+        <button class="btn-decline" id="btn-decline">Decline</button>
+      </div>
+    </div>
+
+    <!-- Last executed query (hidden until first chunk completes) -->
+    <div id="last-query">
+      <div class="last-query-label">Last query:</div>
+      <pre id="last-query-sql"></pre>
+    </div>
+
+    <div id="log"></div>
+  </div>
+
+  <details class="about-details">
+    <summary>About this project</summary>
+    <div class="about-body">
+      <p>
+        This is an open-source experiment. Bugs should be expected.
+      </p>
+      <p>
+        <strong>How it works:</strong> A researcher creates a session and shares
+        this worker URL with volunteers like you. By keeping this tab open, your
+        browser receives chunks of a dataset from the coordinator, processes each
+        chunk locally using
+        <a href="https://duckdb.org/2021/10/29/duckdb-wasm" target="_blank" rel="noopener">DuckDB-WASM</a>,
+        and returns partial results — without sending raw data to any server. The
+        coordinator merges all partial results once all chunks are complete.
+      </p>
+      <p>
+        Use <strong>Auto</strong> mode to process chunks as they arrive, or
+        <strong>Confirm</strong> mode to review the SQL before each run executes.
+      </p>
+      <p>
+        <a href="https://github.com/davidporter-id-au/silly-browser-reduce-experiment" target="_blank" rel="noopener">View source on GitHub</a>
+      </p>
+    </div>
+  </details>
+
+  <script type="module" src="/src/worker/main.ts"></script>
+</body>
+</html>

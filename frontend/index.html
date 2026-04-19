@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Distributed Query — Researcher</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 0 24px;
+      color: #1a1a1a;
+      line-height: 1.5;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 2px; }
+    .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 36px; }
+
+    section { margin-bottom: 32px; }
+    h2 { font-size: 1rem; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #444; }
+    input[type=text], textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      margin-bottom: 14px;
+    }
+    textarea { font-family: monospace; resize: vertical; }
+    input:focus, textarea:focus { outline: 2px solid #3b82f6; border-color: transparent; }
+
+    button {
+      padding: 8px 18px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+    button:disabled { background: #93c5fd; cursor: default; }
+
+    .url-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+    }
+    .url-box button { padding: 4px 10px; font-size: 0.8rem; flex-shrink: 0; }
+
+    #run-section { display: none; }
+    #status-section { display: none; }
+
+    .progress-bar-track {
+      background: #e5e7eb;
+      border-radius: 4px;
+      height: 12px;
+      margin: 8px 0 4px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #3b82f6;
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-label { font-size: 0.85rem; color: #555; }
+
+    .status-msg { font-size: 0.9rem; margin-top: 12px; }
+    .status-msg.error   { color: #ef4444; }
+    .status-msg.success { color: #22c55e; }
+    .status-msg.merging { color: #d97706; }
+
+    #download-section { display: none; margin-top: 20px; padding: 16px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; }
+    #download-section p { margin: 0 0 10px; font-size: 0.85rem; color: #166534; }
+    #download-section a {
+      display: inline-block;
+      padding: 9px 20px;
+      background: #22c55e;
+      color: #fff;
+      border-radius: 4px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    #download-section a:hover { background: #16a34a; }
+
+    .hint { font-size: 0.8rem; color: #888; margin-top: -10px; margin-bottom: 14px; }
+    .session-id { font-family: monospace; font-size: 0.85rem; color: #1a1a1a; }
+
+    #cancel-run-btn { background: #ef4444; margin-top: 10px; }
+    #cancel-run-btn:hover { background: #dc2626; }
+    #cancel-run-btn:disabled { background: #fca5a5; cursor: default; }
+
+    #results-section h3 { font-size: 0.95rem; margin: 0 0 10px; }
+    #results-table-container table {
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      width: 100%;
+    }
+    #results-table-container th,
+    #results-table-container td {
+      border: 1px solid #e5e7eb;
+      padding: 5px 10px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    #results-table-container th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+    #results-table-container tr:nth-child(even) td { background: #f9fafb; }
+
+    /* About section */
+    .about-details {
+      margin-top: 48px;
+      border-top: 1px solid #eee;
+      padding-top: 20px;
+    }
+    .about-details summary {
+      font-size: 0.85rem;
+      color: #888;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+    .about-details summary::-webkit-details-marker { display: none; }
+    .about-details summary::before { content: "+ "; }
+    .about-details[open] summary::before { content: "- "; }
+    .about-details .about-body {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: #555;
+      line-height: 1.6;
+    }
+    .about-details .about-body p { margin: 0 0 10px; }
+    .about-details .about-body a { color: #3b82f6; }
+  </style>
+</head>
+<body>
+  <h1>DuckDB - Distributed Client-side Query</h1>
+  <p class="subtitle">Create a session, share the worker URL with volunteers, then start runs.</p>
+  <p>This is a <a href="https://duckdb.org/2021/10/29/duckdb-wasm">DuckDB Wasm project</a> </p>
+
+  <section id="session-create-section">
+    <h2>Session</h2>
+    <label for="chunk-size-input">Chunk size (rows per worker chunk)</label>
+    <input type="number" id="chunk-size-input" min="1000" step="100000" placeholder="default: 5,000,000" style="width:auto;margin-bottom:12px;" />
+    <p class="hint" style="margin-top:-8px;">Larger chunks = fewer round-trips but more work per volunteer tab. Leave blank to use the server default.</p>
+    <button id="create-session-btn" type="button">Create Session</button>
+  </section>
+
+  <section id="session-info-section" style="display:none">
+    <h2>Session</h2>
+    <p>Session ID: <span class="session-id" id="session-id-display"></span></p>
+    <p><span id="worker-count">0</span> workers connected</p>
+    <label>Worker URL — share with volunteers</label>
+    <div class="url-box">
+      <span id="worker-url"></span>
+      <button id="copy-btn" type="button">Copy</button>
+    </div>
+  </section>
+
+  <section id="run-section">
+    <h2>Start Run</h2>
+    <form id="run-form">
+      <label for="dataset-urls">Dataset URLs</label>
+      <textarea id="dataset-urls" rows="3" placeholder="https://example.com/part1.parquet&#10;https://example.com/part2.parquet" required></textarea>
+      <p class="hint">One URL per line. Parquet and CSV supported. Each file must serve CORS headers (Access-Control-Allow-Origin: *).</p>
+
+      <label for="partition-sql">Partition SQL</label>
+      <textarea id="partition-sql" rows="5" placeholder="SELECT country, COUNT(*) AS cnt, SUM(revenue) AS rev&#10;FROM partition_data&#10;GROUP BY country" required></textarea>
+      <p class="hint">Runs in each volunteer browser. Must reference the table <code>partition_data</code>.</p>
+
+      <label for="merge-sql">Merge SQL</label>
+      <textarea id="merge-sql" rows="4" placeholder="SELECT country, SUM(cnt) AS cnt, SUM(rev) AS rev&#10;FROM partial_results&#10;GROUP BY country" required></textarea>
+      <p class="hint">Runs on the server against <code>partial_results</code> (UNION ALL of all worker outputs).</p>
+
+      <button type="submit" id="submit-btn">Start Run</button>
+    </form>
+  </section>
+
+  <section id="status-section">
+    <h2>Run status</h2>
+    <div class="status-msg" id="status-msg">Starting…</div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-label" id="progress-label">0 / ? chunks complete</div>
+    <button type="button" id="cancel-run-btn" style="display:none">Cancel Run</button>
+    <div id="download-section">
+      <p>Merge complete — result is a Parquet file ready to download.</p>
+      <a id="download-link" href="#" download="">Download result</a>
+    </div>
+    <div id="results-section" style="display:none; margin-top:24px;">
+      <h3 style="font-size:0.95rem; margin:0 0 10px;">Query results</h3>
+      <div id="results-table-container" style="overflow-x:auto;"></div>
+      <p id="results-row-count" style="font-size:0.8rem;color:#666;margin:6px 0 0;"></p>
+    </div>
+  </section>
+
+  <details class="about-details">
+    <summary>About this project</summary>
+    <div class="about-body">
+      <p>
+        This is an open-source experiment. Bugs should be expected.
+      </p>
+      <p>
+        <strong>How it works:</strong> The researcher creates a session here and
+        shares the worker URL with others. Each volunteer opens that URL in their
+        browser, which acts as a worker. The coordinator splits the dataset into
+        chunks and distributes them across all connected workers. Each worker
+        processes its chunk locally using
+        <a href="https://duckdb.org/2021/10/29/duckdb-wasm" target="_blank" rel="noopener">DuckDB-WASM</a>
+        — no data is sent to a central server. Partial results are returned to
+        the coordinator and merged into a final result available for download.
+      </p>
+      <p>
+        <a href="https://github.com/davidporter-id-au/silly-browser-reduce-experiment" target="_blank" rel="noopener">View source on GitHub</a>
+      </p>
+    </div>
+  </details>
+
+  <script type="module" src="/src/researcher/main.ts"></script>
+</body>
+</html>

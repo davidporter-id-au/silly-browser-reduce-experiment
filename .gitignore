@@ -1,0 +1,7 @@
+node_modules
+.envrc
+sample-data
+*.parquet
+Makefile
+frontend/.env.production
+frontend/dist/
